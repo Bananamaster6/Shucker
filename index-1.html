@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTENCE SHUCKER 🦪</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Teko:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0e0c0a;
+    --bg2:      #1a1713;
+    --bg3:      #252118;
+    --coral:    #ff4c2b;
+    --mint:     #00e5b3;
+    --cream:    #f5f0e0;
+    --muted:    #7a7060;
+    --gold:     #ffcc44;
+    --red:      #ff2244;
+    --border:   #2e2a22;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* scanlines overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0,0,0,0.08) 3px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* grain texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -200px;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.4;
+  }
+
+  /* ─── LAYOUT ─── */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    text-align: center;
+    padding: 48px 0 32px;
+    position: relative;
+  }
+
+  .logo-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    color: var(--mint);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 12vw, 120px);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, var(--coral) 0%, var(--gold) 50%, var(--coral) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    display: inline-block;
+  }
+
+  .logo::after {
+    content: '🦪';
+    position: absolute;
+    top: -12px;
+    right: -64px;
+    font-size: 0.45em;
+    -webkit-text-fill-color: initial;
+    animation: wobble 2.4s ease-in-out infinite;
+  }
+
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(8deg); }
+  }
+
+  .logo-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 12px;
+  }
+
+  .header-line {
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--coral), var(--gold), var(--mint), transparent);
+    margin-top: 28px;
+    opacity: 0.6;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 28px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .card-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--coral);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── DROP ZONE ─── */
+  #drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 4px;
+    padding: 56px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  #drop-zone:hover, #drop-zone.dragover {
+    border-color: var(--mint);
+    background: rgba(0, 229, 179, 0.04);
+  }
+  #drop-zone.dragover { transform: scale(1.01); }
+
+  .drop-icon {
+    font-size: 52px;
+    display: block;
+    margin-bottom: 16px;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .drop-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 0.1em;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+  .drop-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .drop-sub span { color: var(--mint); text-decoration: underline; cursor: pointer; }
+
+  #file-input { display: none; }
+
+  /* ─── PROGRESS ─── */
+  .progress-wrap {
+    margin: 16px 0 8px;
+    display: none;
+  }
+  .progress-wrap.visible { display: block; }
+
+  .progress-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .progress-bar-track {
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--coral), var(--mint));
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* ─── VIDEO PLAYER ─── */
+  #video-wrap {
+    display: none;
+    position: relative;
+    background: #000;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    aspect-ratio: 16/9;
+    max-height: 320px;
+  }
+  #video-wrap.visible { display: block; }
+
+  #source-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* CRT corner effect */
+  #video-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* subtitle strip */
+  #subtitle-strip {
+    position: absolute;
+    bottom: 0;
+    left: 0; right: 0;
+    background: rgba(0,0,0,0.8);
+    padding: 8px 16px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 0.15em;
+    color: var(--gold);
+    text-align: center;
+    min-height: 40px;
+    z-index: 3;
+    text-shadow: 0 0 20px rgba(255,204,68,0.5);
+    transition: opacity 0.1s;
+  }
+
+  /* ─── WORD BANK ─── */
+  #word-bank-wrap {
+    display: none;
+  }
+  #word-bank-wrap.visible { display: block; }
+
+  .word-bank-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .word-bank-grid::-webkit-scrollbar { width: 4px; }
+  .word-bank-grid::-webkit-scrollbar-track { background: var(--bg); }
+  .word-bank-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .word-chip {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .word-chip:hover {
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  .word-chip.active {
+    background: rgba(0, 229, 179, 0.12);
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+
+  /* ─── SENTENCE INPUT ─── */
+  #sentence-section {
+    display: none;
+  }
+  #sentence-section.visible { display: block; }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .sentence-field-wrap {
+    flex: 1;
+    position: relative;
+  }
+
+  #sentence-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--cream);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: none;
+    min-height: 56px;
+    line-height: 1.5;
+  }
+  #sentence-input:focus { border-color: var(--coral); }
+  #sentence-input::placeholder { color: var(--muted); }
+
+  /* word preview pills */
+  #word-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    min-height: 28px;
+  }
+  .word-preview-pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+    border: 1px solid;
+    transition: all 0.2s;
+  }
+  .word-preview-pill.found {
+    background: rgba(0, 229, 179, 0.1);
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  .word-preview-pill.fuzzy {
+    background: rgba(255, 204, 68, 0.1);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .word-preview-pill.missing {
+    background: rgba(255, 34, 68, 0.1);
+    border-color: var(--red);
+    color: var(--red);
+    text-decoration: line-through;
+  }
+
+  /* ─── SHUCK BUTTON ─── */
+  #shuck-btn {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    background: var(--coral);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 14px 28px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+    min-width: 148px;
+  }
+  #shuck-btn:hover:not(:disabled) {
+    background: #ff6448;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(255, 76, 43, 0.4);
+  }
+  #shuck-btn:active:not(:disabled) { transform: translateY(0); }
+  #shuck-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #shuck-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+  #shuck-btn:hover::after { transform: translateX(100%); }
+
+  /* ─── OUTPUT ─── */
+  #output-section {
+    display: none;
+    margin-top: 20px;
+  }
+  #output-section.visible { display: block; }
+
+  .output-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+  }
+
+  .btn-secondary {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 18px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--cream);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--mint); color: var(--mint); }
+
+  .btn-download {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 10px 20px;
+    border-radius: 4px;
+    border: 1px solid var(--mint);
+    background: rgba(0, 229, 179, 0.1);
+    color: var(--mint);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-download:hover { background: rgba(0, 229, 179, 0.2); }
+  .btn-download.hidden { display: none; }
+
+  /* ─── STATUS BAR ─── */
+  #status {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    flex: 1;
+  }
+  #status.error { color: var(--red); }
+  #status.success { color: var(--mint); }
+
+  /* ─── TIPS ─── */
+  .tip-box {
+    background: var(--bg3);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-top: 12px;
+  }
+  .tip-box b { color: var(--gold); }
+
+  /* ─── RECORDING INDICATOR ─── */
+  .rec-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: blink 1s ease-in-out infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* ─── ANIMATIONS ─── */
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 10px;
+    color: var(--border);
+    letter-spacing: 0.15em;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- HEADER -->
+  <header>
+    <div class="logo-eyebrow">★ AI-POWERED ★ SENTENCE MIXING ★ TOOL ★</div>
+    <div class="logo">Sentence<br>Shucker</div>
+    <div class="logo-sub">drop a video · shuck the words · make it say anything</div>
+    <div class="header-line"></div>
+  </header>
+
+  <!-- STEP 1: DROP ZONE -->
+  <div class="card" id="step-upload">
+    <div class="card-label">01 &mdash; Load Your Video</div>
+    <div id="drop-zone">
+      <span class="drop-icon">📼</span>
+      <div class="drop-title">Drop a video here</div>
+      <div class="drop-sub">
+        MP4, MOV, WebM, AVI &mdash; or <span id="browse-btn">click to browse</span>
+      </div>
+      <div class="progress-wrap" id="load-progress">
+        <div class="progress-label">
+          <span id="progress-text">Loading whisper model…</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept="video/*,audio/*">
+
+    <div class="tip-box" id="model-tip">
+      <b>First time?</b> Sentence Shucker runs entirely in your browser using OpenAI's Whisper AI — no server, no uploads, full privacy. On first use it'll download a ~40MB model (cached after that).
+    </div>
+  </div>
+
+  <!-- STEP 2: VIDEO PREVIEW + TRANSCRIPTION PROGRESS -->
+  <div class="card" id="step-transcribe" style="display:none">
+    <div class="card-label">02 &mdash; Shucking Your Words</div>
+    <div id="video-wrap">
+      <video id="source-video" preload="auto"></video>
+      <div id="subtitle-strip"></div>
+    </div>
+    <div class="progress-wrap visible" id="transcribe-progress" style="margin-top:16px">
+      <div class="progress-label">
+        <span id="transcribe-text">Analyzing audio…</span>
+        <span id="transcribe-pct">0%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="transcribe-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: SENTENCE BUILDER -->
+  <div class="card" id="step-mix" style="display:none">
+    <div class="card-label">03 &mdash; Pick Your Words</div>
+
+    <!-- word bank -->
+    <div id="word-bank-wrap" class="visible">
+      <div style="font-size:11px; color:var(--muted); margin-bottom:10px; letter-spacing:0.08em;">
+        AVAILABLE WORDS <span id="word-count" style="color:var(--gold)"></span>
+        <span style="margin-left:12px; color:var(--muted)">— click to insert</span>
+      </div>
+      <div class="word-bank-grid" id="word-bank"></div>
+    </div>
+
+    <!-- sentence input -->
+    <div id="sentence-section" class="visible" style="margin-top:20px">
+      <div class="input-row">
+        <div class="sentence-field-wrap">
+          <textarea id="sentence-input" placeholder="type what you want it to say…" rows="2"></textarea>
+          <div id="word-preview"></div>
+        </div>
+        <button id="shuck-btn">🦪 SHUCK IT</button>
+      </div>
+
+      <div class="tip-box" style="margin-top:12px">
+        <b>Green words</b> = found exact match · <b style="color:var(--gold)">Yellow words</b> = fuzzy match used · <b style="color:var(--red)">Red words</b> = missing from video, will be skipped
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: OUTPUT -->
+  <div class="card" id="step-output" style="display:none">
+    <div class="card-label">04 &mdash; The Shucked Result</div>
+    <div id="video-wrap-out">
+      <video id="source-video" style="display:none"></video>
+    </div>
+    <div id="output-section" class="visible">
+      <div id="playback-status" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
+      <div class="output-actions">
+        <span id="status"></span>
+        <button class="btn-secondary" id="replay-btn" style="display:none">↺ Replay</button>
+        <a class="btn-download hidden" id="download-btn" download="shucked.webm">⬇ Download WebM</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>SENTENCE SHUCKER &bull; BROWSER-BASED &bull; NO DATA LEAVES YOUR DEVICE</footer>
+
+<script type="module">
+// ─── TRANSFORMERS.JS IMPORT ───────────────────────────────────────────────────
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels = false;
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let transcriptWords = [];   // [{word, start, end}, ...]
+let videoURL = null;
+let audioCtx = null;
+let mediaSource = null;
+let isPlaying = false;
+let recordedBlob = null;
+let transcriber = null;
+
+// ─── ELEMENTS ────────────────────────────────────────────────────────────────
+const dropZone       = document.getElementById('drop-zone');
+const fileInput      = document.getElementById('file-input');
+const browseBtn      = document.getElementById('browse-btn');
+const loadProgress   = document.getElementById('load-progress');
+const progressFill   = document.getElementById('progress-fill');
+const progressText   = document.getElementById('progress-text');
+const progressPct    = document.getElementById('progress-pct');
+const modelTip       = document.getElementById('model-tip');
+
+const stepUpload     = document.getElementById('step-upload');
+const stepTranscribe = document.getElementById('step-transcribe');
+const stepMix        = document.getElementById('step-mix');
+const stepOutput     = document.getElementById('step-output');
+
+const videoWrap      = document.getElementById('video-wrap');
+const sourceVideo    = document.getElementById('source-video');
+const subtitleStrip  = document.getElementById('subtitle-strip');
+const transcribeFill = document.getElementById('transcribe-fill');
+const transcribeText = document.getElementById('transcribe-text');
+const transcribePct  = document.getElementById('transcribe-pct');
+
+const wordBank       = document.getElementById('word-bank');
+const wordCount      = document.getElementById('word-count');
+const sentenceInput  = document.getElementById('sentence-input');
+const wordPreview    = document.getElementById('word-preview');
+const shuckBtn       = document.getElementById('shuck-btn');
+
+const statusEl       = document.getElementById('status');
+const replayBtn      = document.getElementById('replay-btn');
+const downloadBtn    = document.getElementById('download-btn');
+const playbackStatus = document.getElementById('playback-status');
+
+// ─── SETUP DRAG/DROP ─────────────────────────────────────────────────────────
+browseBtn.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('click', () => fileInput.click());
+
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+// ─── AUTO-LOAD video.mp4 IF PRESENT ─────────────────────────────────────────
+(async () => {
+  try {
+    const r = await fetch('./video.mp4', { method: 'HEAD' });
+    if (r.ok) {
+      // Auto-load the companion video.mp4
+      const resp = await fetch('./video.mp4');
+      const blob = await resp.blob();
+      const file = new File([blob], 'video.mp4', { type: 'video/mp4' });
+      handleFile(file);
+    }
+  } catch(e) {
+    // No companion video — just wait for drop
+  }
+})();
+
+// ─── HANDLE FILE ─────────────────────────────────────────────────────────────
+async function handleFile(file) {
+  // Revoke old URL
+  if (videoURL) URL.revokeObjectURL(videoURL);
+
+  videoURL = URL.createObjectURL(file);
+  sourceVideo.src = videoURL;
+
+  // Show transcribe step
+  stepTranscribe.style.display = 'block';
+  videoWrap.style.display = 'block';
+  stepMix.style.display = 'none';
+  stepOutput.style.display = 'none';
+  transcriptWords = [];
+
+  await sourceVideo.load();
+
+  // Load whisper if not loaded
+  if (!transcriber) {
+    loadProgress.classList.add('visible');
+    modelTip.style.display = 'none';
+    progressText.textContent = 'Downloading Whisper model (first use)…';
+
+    transcriber = await pipeline(
+      'automatic-speech-recognition',
+      'Xenova/whisper-tiny.en',
+      {
+        progress_callback: (p) => {
+          if (p.status === 'progress') {
+            const pct = Math.round(p.progress || 0);
+            progressFill.style.width = pct + '%';
+            progressPct.textContent = pct + '%';
+            progressText.textContent = `Downloading model: ${p.file || ''}`;
+          }
+        }
+      }
+    );
+    loadProgress.classList.remove('visible');
+  }
+
+  // Transcribe
+  await transcribeVideo(file);
+}
+
+// ─── TRANSCRIBE ───────────────────────────────────────────────────────────────
+async function transcribeVideo(file) {
+  transcribeText.textContent = 'Extracting audio…';
+  transcribeFill.style.width = '5%';
+
+  try {
+    // Decode audio
+    const arrayBuffer = await file.arrayBuffer();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+    const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+
+    // Mix to mono Float32Array at 16kHz
+    const numChannels = decoded.numberOfChannels;
+    const length = decoded.length;
+    const mono = new Float32Array(length);
+    for (let c = 0; c < numChannels; c++) {
+      const ch = decoded.getChannelData(c);
+      for (let i = 0; i < length; i++) mono[i] += ch[i] / numChannels;
+    }
+
+    transcribeText.textContent = 'Shucking your words with Whisper AI…';
+    transcribeFill.style.width = '20%';
+
+    // Run Whisper
+    const result = await transcriber(mono, {
+      return_timestamps: 'word',
+      chunk_length_s: 30,
+      stride_length_s: 5,
+      language: 'english',
+      task: 'transcribe',
+    });
+
+    transcribeFill.style.width = '100%';
+    transcribeText.textContent = '✓ Done! ' + result.chunks.length + ' words shucked.';
+    transcribePct.textContent = '100%';
+
+    // Parse words
+    transcriptWords = [];
+    for (const chunk of (result.chunks || [])) {
+      if (!chunk.timestamp) continue;
+      const raw = chunk.text.trim();
+      const word = raw.toLowerCase().replace(/[^a-z']/g, '');
+      if (word.length === 0) continue;
+      transcriptWords.push({
+        word,
+        raw,
+        start: chunk.timestamp[0] ?? 0,
+        end: chunk.timestamp[1] ?? (chunk.timestamp[0] + 0.3),
+        prob: chunk.probability ?? 1
+      });
+    }
+
+    // Deduplicate keeping all instances (for picking best)
+    buildWordBank();
+    showMixStep();
+    ctx.close();
+
+  } catch (err) {
+    transcribeText.textContent = '✗ Error: ' + err.message;
+    transcribeFill.style.width = '0%';
+    console.error(err);
+  }
+}
+
+// ─── WORD BANK ────────────────────────────────────────────────────────────────
+function buildWordBank() {
+  wordBank.innerHTML = '';
+  // Unique words, sorted
+  const seen = new Set();
+  const unique = [];
+  for (const w of transcriptWords) {
+    if (!seen.has(w.word)) { seen.add(w.word); unique.push(w.word); }
+  }
+  unique.sort();
+
+  wordCount.textContent = `(${unique.length})`;
+
+  for (const w of unique) {
+    const chip = document.createElement('span');
+    chip.className = 'word-chip';
+    chip.textContent = w;
+    chip.addEventListener('click', () => {
+      const cur = sentenceInput.value;
+      const trimmed = cur.trimEnd();
+      sentenceInput.value = trimmed ? trimmed + ' ' + w + ' ' : w + ' ';
+      sentenceInput.focus();
+      updatePreview();
+    });
+    wordBank.appendChild(chip);
+  }
+}
+
+function showMixStep() {
+  stepMix.style.display = 'block';
+  stepMix.classList.add('fade-in');
+}
+
+// ─── WORD MATCHING ─────────────────────────────────────────────────────────────
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m+1 }, (_, i) => Array.from({ length: n+1 }, (_, j) => i === 0 ? j : j === 0 ? i : 0));
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+function stem(word) {
+  // Simple English stemmer
+  const variants = [word];
+  if (word.endsWith('ing')) variants.push(word.slice(0,-3), word.slice(0,-3)+'e');
+  if (word.endsWith('ed'))  variants.push(word.slice(0,-2), word.slice(0,-1));
+  if (word.endsWith('s') && word.length > 3) variants.push(word.slice(0,-1));
+  if (word.endsWith('er'))  variants.push(word.slice(0,-2));
+  if (word.endsWith('est')) variants.push(word.slice(0,-3));
+  if (word.endsWith('ly'))  variants.push(word.slice(0,-2));
+  return [...new Set(variants)];
+}
+
+function findBestMatch(target) {
+  if (!target || transcriptWords.length === 0) return null;
+
+  // Gather all candidates (by word text) with all timestamps
+  const groups = {};
+  for (const w of transcriptWords) {
+    if (!groups[w.word]) groups[w.word] = [];
+    groups[w.word].push(w);
+  }
+
+  // Pick the best instance from a group (highest confidence)
+  const best = (g) => g.reduce((a,b) => (a.prob||0) >= (b.prob||0) ? a : b);
+
+  // 1. Exact match
+  if (groups[target]) return { seg: best(groups[target]), type: 'found' };
+
+  // 2. Stem variants
+  const stems = stem(target);
+  for (const s of stems) {
+    if (s !== target && groups[s]) return { seg: best(groups[s]), type: 'fuzzy' };
+  }
+
+  // 3. Target is a stem of an existing word
+  for (const [key, group] of Object.entries(groups)) {
+    if (stem(key).includes(target)) return { seg: best(group), type: 'fuzzy' };
+  }
+
+  // 4. Fuzzy (Levenshtein)
+  let bestScore = 0, bestSeg = null;
+  for (const [key, group] of Object.entries(groups)) {
+    const dist = levenshtein(target, key);
+    const maxLen = Math.max(target.length, key.length);
+    const score = 1 - dist / maxLen;
+    if (score > bestScore && score >= 0.65) {
+      bestScore = score;
+      bestSeg = best(group);
+    }
+  }
+  if (bestSeg) return { seg: bestSeg, type: 'fuzzy' };
+
+  return null;
+}
+
+// ─── LIVE PREVIEW AS USER TYPES ───────────────────────────────────────────────
+sentenceInput.addEventListener('input', updatePreview);
+
+function updatePreview() {
+  const text = sentenceInput.value.trim();
+  wordPreview.innerHTML = '';
+  if (!text) return;
+
+  const words = text.split(/\s+/);
+
+  // update word bank chip highlights
+  const activeWords = new Set(words.map(w => w.toLowerCase().replace(/[^a-z']/g,'')));
+  document.querySelectorAll('.word-chip').forEach(c => {
+    c.classList.toggle('active', activeWords.has(c.textContent));
+  });
+
+  for (const w of words) {
+    const clean = w.toLowerCase().replace(/[^a-z']/g,'');
+    if (!clean) continue;
+    const match = findBestMatch(clean);
+    const pill = document.createElement('span');
+    pill.className = 'word-preview-pill';
+    if (!match) {
+      pill.classList.add('missing');
+      pill.textContent = clean;
+      pill.title = 'Not found — will be skipped';
+    } else if (match.type === 'fuzzy') {
+      pill.classList.add('fuzzy');
+      pill.textContent = clean;
+      pill.title = `Using "${match.seg.word}" as fuzzy match`;
+    } else {
+      pill.classList.add('found');
+      pill.textContent = clean;
+    }
+    wordPreview.appendChild(pill);
+  }
+}
+
+// ─── SHUCK IT ─────────────────────────────────────────────────────────────────
+shuckBtn.addEventListener('click', async () => {
+  const text = sentenceInput.value.trim();
+  if (!text || isPlaying) return;
+
+  const words = text.split(/\s+/);
+  const segments = [];
+  for (const w of words) {
+    const clean = w.toLowerCase().replace(/[^a-z']/g,'');
+    if (!clean) continue;
+    const match = findBestMatch(clean);
+    if (match) segments.push({ ...match.seg, inputWord: clean });
+  }
+
+  if (segments.length === 0) {
+    setStatus('No words found in this video. Try different words!', 'error');
+    return;
+  }
+
+  stepOutput.style.display = 'block';
+  stepOutput.classList.add('fade-in');
+  recordedBlob = null;
+  downloadBtn.classList.add('hidden');
+  replayBtn.style.display = 'none';
+
+  await shuck(segments);
+});
+
+replayBtn.addEventListener('click', async () => {
+  const text = sentenceInput.value.trim();
+  if (!text || isPlaying) return;
+  const words = text.split(/\s+/);
+  const segments = [];
+  for (const w of words) {
+    const clean = w.toLowerCase().replace(/[^a-z']/g,'');
+    if (!clean) continue;
+    const match = findBestMatch(clean);
+    if (match) segments.push({ ...match.seg, inputWord: clean });
+  }
+  if (segments.length === 0) return;
+  recordedBlob = null;
+  downloadBtn.classList.add('hidden');
+  await shuck(segments);
+});
+
+// ─── PLAYBACK + RECORDING ─────────────────────────────────────────────────────
+async function shuck(segments) {
+  isPlaying = true;
+  shuckBtn.disabled = true;
+  setStatus('<span class="rec-dot"></span> Recording…');
+  playbackStatus.textContent = `Playing ${segments.length} word${segments.length !== 1 ? 's' : ''}…`;
+  subtitleStrip.textContent = '';
+
+  // Setup audio routing (only once per video load)
+  if (!audioCtx || audioCtx.state === 'closed') {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!mediaSource) {
+      mediaSource = audioCtx.createMediaElementSource(sourceVideo);
+      mediaSource.connect(audioCtx.destination);
+    }
+  }
+  if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+  // Setup recording
+  let stream;
+  try {
+    stream = sourceVideo.captureStream
+      ? sourceVideo.captureStream()
+      : sourceVideo.mozCaptureStream();
+  } catch(e) { stream = null; }
+
+  let recorder = null, chunks = [];
+  if (stream && typeof MediaRecorder !== 'undefined') {
+    const mimeTypes = ['video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+    const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+    try {
+      recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.start(100);
+    } catch(e) { recorder = null; }
+  }
+
+  // Play each segment
+  for (let i = 0; i < segments.length; i++) {
+    if (!isPlaying) break;
+    const seg = segments[i];
+    subtitleStrip.textContent = seg.inputWord.toUpperCase();
+    playbackStatus.textContent = `Word ${i+1}/${segments.length}: "${seg.inputWord}"`;
+    await playSegment(sourceVideo, seg.start, seg.end);
+  }
+
+  // Stop
+  sourceVideo.pause();
+  subtitleStrip.textContent = '';
+  playbackStatus.textContent = `Done! ${segments.length} word${segments.length !== 1 ? 's' : ''} shucked.`;
+
+  if (recorder && recorder.state !== 'inactive') {
+    recorder.stop();
+    await new Promise(r => { recorder.onstop = r; });
+    recordedBlob = new Blob(chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(recordedBlob);
+    downloadBtn.href = url;
+    downloadBtn.classList.remove('hidden');
+  }
+
+  setStatus('✓ Shucked!', 'success');
+  replayBtn.style.display = 'inline-block';
+  shuckBtn.disabled = false;
+  isPlaying = false;
+}
+
+function playSegment(video, start, end) {
+  return new Promise((resolve) => {
+    let resolved = false;
+    const done = () => {
+      if (resolved) return;
+      resolved = true;
+      video.pause();
+      resolve();
+    };
+
+    // Clamp end to video duration
+    const safeEnd = Math.min(end, video.duration || end);
+    const duration = safeEnd - start;
+    if (duration <= 0.02) { resolve(); return; }
+
+    video.currentTime = start;
+
+    const tryPlay = async () => {
+      try { await video.play(); } catch(e) { done(); return; }
+
+      // Watch for end
+      const poll = () => {
+        if (!isPlaying) { done(); return; }
+        if (video.currentTime >= safeEnd - 0.015) {
+          done();
+        } else {
+          requestAnimationFrame(poll);
+        }
+      };
+      requestAnimationFrame(poll);
+
+      // Safety timeout
+      setTimeout(done, (duration + 0.5) * 1000);
+    };
+
+    if (video.readyState >= 2) {
+      tryPlay();
+    } else {
+      video.addEventListener('canplay', tryPlay, { once: true });
+      setTimeout(() => { video.removeEventListener('canplay', tryPlay); tryPlay(); }, 500);
+    }
+  });
+}
+
+function setStatus(html, type = '') {
+  statusEl.innerHTML = html;
+  statusEl.className = type;
+}
+</script>
+</body>
+</html>
